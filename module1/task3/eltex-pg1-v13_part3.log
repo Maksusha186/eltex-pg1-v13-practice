@@ -1,0 +1,86 @@
+2)
+$ mkdir -p D1/D2/D3
+D1:
+D2
+
+D1/D2:
+D3
+
+D1/D2/D3:
+
+3)
+$ touch D1/D2/file.txt
+-rw-r--r-- 1 eltex-pg1-v13 eltex-pg1-v13 0 Dec 14 20:03 D1/D2/file.txt
+
+4)
+$ echo "Hello Linux World" > D1/D2/file.txt
+$ cat D1/D2/file.txt
+Hello Linux World
+
+5-6)
+$ ln -s ../file.txt D1/D2/D3/sym_link.txt
+$ ln D1/D2/file.txt D1/D2/D3/hard_link.txt
+$ ls -li D1/D2/file.txt D1/D2/D3/
+262380 -rw-r--r-- 2 eltex-pg1-v13 eltex-pg1-v13   18 Dec 14 20:03 D1/D2/file.txt
+
+D1/D2/D3/:
+total 4
+262380 -rw-r--r-- 2 eltex-pg1-v13 eltex-pg1-v13 18 Dec 14 20:03 hard_link.txt
+262381 lrwxrwxrwx 1 eltex-pg1-v13 eltex-pg1-v13 11 Dec 14 20:04 sym_link.txt -> ../file.txt
+
+7)
+$ mv D1/D2/file.txt D1/
+
+8)
+$ cat D1/D2/D3/hard_link.txt
+Hello Linux World
+$ cat D1/D2/D3/sym_link.txt
+cat: D1/D2/D3/sym_link.txt: No such file or directory
+Ответ: Жёсткая ссылка (hard_link.txt) осталась рабочей, так как ссылается напрямую на inode файла. Символическая ссылка (sym_link.txt) перестала работать, так как ссылается на старый путь, где файла больше нет.
+
+9)
+$ rm -rf D1/D2
+$ ls -la D1
+total 12
+drwxr-xr-x  2 eltex-pg1-v13 eltex-pg1-v13 4096 Dec 14 20:07 .
+drwx------ 16 eltex-pg1-v13 eltex-pg1-v13 4096 Dec 14 20:03 ..
+-rw-r--r--  1 eltex-pg1-v13 eltex-pg1-v13   18 Dec 14 20:03 file.txt
+
+10)
+$ find / -type f -size +20M 2>/dev/null | xargs -d '
+' du -sh 2>/dev/null > ${USER}_part3_gt20M.log
+$ head -n 10 ${USER}_part3_gt20M.log
+31M	/usr/bin/x86_64-linux-gnu-lto-dump-12
+31M	/usr/lib/gcc/x86_64-linux-gnu/12/lto1
+32M	/usr/lib/gcc/x86_64-linux-gnu/12/cc1
+30M	/usr/lib/x86_64-linux-gnu/libicudata.so.72.1
+0	/proc/kcore
+33M	/boot/initrd.img-6.1.0-44-amd64
+33M	/boot/initrd.img-6.1.0-50-amd64
+33M	/boot/initrd.img-6.1.0-53-amd64
+39M	/var/cache/apt/srcpkgcache.bin
+39M	/var/cache/apt/pkgcache.bin
+
+11-12)
+$ find ~ -type f -mtime -1
+/home/eltex-pg1-v13/eltex-pg1-v13_part3_gt20M.log
+/home/eltex-pg1-v13/eltex-pg1-v13_part.log
+/home/eltex-pg1-v13/D1/file.txt
+/home/eltex-pg1-v13/eltex-pg1-v13_part3.log
+/home/eltex-pg1-v13/eltex-pg1-v13_part2.log
+/home/eltex-pg1-v13/.bash_history
+
+13)
+$ which find
+/usr/bin/find
+
+14)
+$ file $(which find)
+/usr/bin/find: ELF 64-bit LSB pie executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=5545a6c7162d325fbe5ffabcbfe4e5521b66ce70, for GNU/Linux 3.2.0, stripped
+
+15)
+$ file /boot/initrd.img*
+/boot/initrd.img-6.1.0-44-amd64: ASCII cpio archive (SVR4 with no CRC)
+/boot/initrd.img-6.1.0-50-amd64: ASCII cpio archive (SVR4 with no CRC)
+/boot/initrd.img-6.1.0-53-amd64: ASCII cpio archive (SVR4 with no CRC)
+
