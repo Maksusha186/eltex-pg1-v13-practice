@@ -1,0 +1,121 @@
+1-3)
+# На сервере 1 выполнены ssh-keygen и ssh-copy-id на сервер 2
+$ ls -la ~/.ssh/authorized_keys
+-rw------- 1 root root 113 Dec 14 14:38 /root/.ssh/authorized_keys
+$ cat ~/.ssh/authorized_keys
+ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHHjFVXmnuUG80ulv9M5gA+Wdk7AlPwgnbEh19oIaQl9 eltex-pg1-v13@eltex-2026-autumn
+
+4)
+$ useradd -m -s /bin/bash user1
+$ passwd user1
+$ grep user1 /etc/passwd
+user1:x:1001:1001::/home/user1:/bin/bash
+
+5)
+$ adduser user2
+$ adduser user3
+$ grep -E 'user2|user3' /etc/passwd
+user2:x:1002:1002:,,,:/home/user2:/bin/bash
+user3:x:1003:1003:,,,:/home/user3:/bin/bash
+
+6)
+$ usermod -s /usr/sbin/nologin user3
+$ su user3
+This account is currently not available.
+$ su -s /bin/bash user3 -c 'whoami'
+user3
+
+7)
+$ groupadd eltex_group
+$ usermod -aG eltex_group user1 && usermod -aG eltex_group user2 && usermod -aG eltex_group user3
+$ groups user1 user2 user3
+user1 : user1 eltex_group
+user2 : user2 users eltex_group
+user3 : user3 users eltex_group
+
+7)
+$ groupadd eltex_group
+$ usermod -aG eltex_group user1 && usermod -aG eltex_group user2 && usermod -aG eltex_group user3
+$ groups user1 user2 user3
+user1 : user1 eltex_group
+user2 : user2 users eltex_group
+user3 : user3 users eltex_group
+
+9)
+$ mkdir -p /opt/share && chown :eltex_group /opt/share && chmod 2775 /opt/share
+$ ls -ld /opt/share
+drwxrwsr-x 2 root eltex_group 4096 Dec 14 14:50 /opt/share
+
+10)
+$ echo "umask 0026" >> /home/user1/.bashrc
+$ su - user1 -c 'umask'
+0002
+
+11)
+$ ls -la /opt/share
+total 8
+drwxrwsr-x 2 root  eltex_group 4096 Dec 14 14:51 .
+drwxr-xr-x 3 root  root        4096 Dec 14 14:50 ..
+-rw-rw-r-- 1 user1 eltex_group    0 Dec 14 14:51 f1.txt
+-rw-rw-r-- 1 user2 eltex_group    0 Dec 14 14:51 f2.txt
+-rw-rw-r-- 1 user3 eltex_group    0 Dec 14 14:51 f3.txt
+$ su - user1 -c 'rm -v /opt/share/f2.txt'
+removed '/opt/share/f2.txt'
+$ su - user2 -c 'rm -v /opt/share/f1.txt /opt/share/f3.txt'
+removed '/opt/share/f1.txt'
+removed '/opt/share/f3.txt'
+
+13)
+$ su - user1 -c 'sudo dmesg | tail -n 3'
+[3296595.188572] audit: type=1400 audit(1796885367.023:130): apparmor="STATUS" operation="profile_replace" info="same as current profile, skipping" profile="unconfined" name="rsyslogd" pid=139300 comm="apparmor_parser"
+[3296595.621219] audit: type=1400 audit(1796885367.456:131): apparmor="STATUS" operation="profile_replace" info="same as current profile, skipping" profile="unconfined" name="rsyslogd" pid=139373 comm="apparmor_parser"
+[3296674.914877] audit: type=1400 audit(1796885446.752:132): apparmor="STATUS" operation="profile_replace" info="same as current profile, skipping" profile="unconfined" name="rsyslogd" pid=139732 comm="apparmor_parser"
+$ ls -l /usr/local/bin/my_dmesg.sh
+-rwsr-xr-x 1 root root 30 Dec 14 14:53 /usr/local/bin/my_dmesg.sh
+$ su - user2 -c '/usr/local/bin/my_dmesg.sh'
+dmesg: read kernel buffer failed: Operation not permitted
+
+14)
+$ chage -M 10 user1 && chage -M 10 user2 && chage -M 10 user3
+$ chage -l user1 | grep Maximum
+Maximum number of days between password change		: 10
+
+15)
+$ echo "Ivan Ivanov" > /etc/motd
+$ cat /etc/motd
+Ivan Ivanov
+
+16)
+$ rsync -a /etc/ /root/etc_backup/
+$ ls -ld /root/etc_backup
+drwxr-xr-x 109 root root 4096 Dec 14 14:55 /root/etc_backup
+
+17)
+$ tar -czf /root/etc_backup.tar.gz -C /root etc_backup
+$ tar -cjf /root/etc_backup.tar.bz2 -C /root etc_backup
+$ tar -cf - -C /root etc_backup | 7z a -si /root/etc_backup.tar.7z
+$ ls -lh /root/etc_backup.tar*
+-rw-r--r-- 1 root root 447K Dec 14 14:57 /root/etc_backup.tar.7z
+-rw-r--r-- 1 root root 519K Dec 14 14:57 /root/etc_backup.tar.bz2
+-rw-r--r-- 1 root root 554K Dec 14 14:56 /root/etc_backup.tar.gz
+
+18)
+$ date >> /etc/motd && rsync -a /etc/ /root/etc_backup/
+$ gunzip /root/etc_backup.tar.gz && tar -uf /root/etc_backup.tar -C /root etc_backup/motd && gzip /root/etc_backup.tar
+$ cat /root/etc_backup/motd
+Ivan Ivanov
+Mon Dec 14 02:58:04 PM UTC 2026
+
+19)
+$ tar -djf /root/etc_backup.tar.bz2 -C /root
+etc_backup/motd: Mod time differs
+etc_backup/motd: Size differs
+
+20)
+$ diff -u /root/etc_backup_gzip/etc_backup/motd /root/etc_backup_7zip/etc_backup/motd
+--- /root/etc_backup_gzip/etc_backup/motd	2026-12-14 14:58:04.000000000 +0000
++++ /root/etc_backup_7zip/etc_backup/motd	2026-12-14 14:55:21.000000000 +0000
+@@ -1,2 +1 @@
+ Ivan Ivanov
+-Mon Dec 14 02:58:04 PM UTC 2026
+
