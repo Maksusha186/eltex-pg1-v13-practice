@@ -9,3 +9,5 @@
 /module2/6.1/phonebook
 *.so
 /module2/6.2/phonebook
+/module2/6.3/calc
+/module2/6.3/plugins/
