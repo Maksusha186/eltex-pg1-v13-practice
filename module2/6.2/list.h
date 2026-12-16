@@ -1,14 +1,28 @@
-#ifndef INPUT_H
-#define INPUT_H
+#ifndef LIST_H
+#define LIST_H
 
 #include <stddef.h>
 
-#define FIELD_LEN 50
-#define INPUT_MAX 64
+typedef struct list_node {
+    void* data;
+    struct list_node* prev;
+    struct list_node* next;
+} list_node;
 
-int read_line(const char* prompt, char* buf, size_t size);
-int read_int(const char* prompt);
-int input_required(const char* label, char* dst, size_t size, int editing);
-void input_optional(const char* label, char* dst, size_t size, int editing);
+typedef int (*list_cmp_fn)(const void* a, const void* b);
+typedef void (*list_free_fn)(void* data);
+
+typedef struct {
+    list_node* head;
+    list_node* tail;
+    size_t count;
+    list_cmp_fn cmp;
+} list;
+
+void list_init(list* l, list_cmp_fn cmp);
+list_node* list_insert(list* l, void* data);
+void list_reposition(list* l, list_node* node);
+void list_remove(list* l, list_node* node);
+void list_clear(list* l, list_free_fn free_fn);
 
 #endif

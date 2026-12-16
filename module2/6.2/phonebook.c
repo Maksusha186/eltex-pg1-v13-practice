@@ -1,119 +1,97 @@
 #include "phonebook.h"
 
+static int contact_compare(const void* a, const void* b)
+{
+    const contact* x = a;
+    const contact* y = b;
+    int r = strcmp(x->names.last_name, y->names.last_name);
+    if (r != 0)
+    {
+        return r;
+    }
+    r = strcmp(x->names.first_name, y->names.first_name);
+    if (r != 0)
+    {
+        return r;
+    }
+    return strcmp(x->names.middle_name, y->names.middle_name);
+}
+
+static void free_contact_data(void* data)
+{
+    delete_contact((contact*)data);
+    free(data);
+}
+
+static list_node* find_node_by_id(phonebook* pb, uint64_t id)
+{
+    for (list_node* n = pb->items.head; n != NULL; n = n->next)
+    {
+        if (((contact*)n->data)->id == id)
+        {
+            return n;
+        }
+    }
+    return NULL;
+}
+
 int init_phonebook(phonebook* pb)
 {
-    int res = 0;
-
-    pb->contacts = malloc(sizeof(contact) * PHONEBOOK_CONTACTS_CAPACITY_INCREASE_STEP);
-    if (pb->contacts)
-    {
-        pb->contacts_capacity = PHONEBOOK_CONTACTS_CAPACITY_INCREASE_STEP;
-        pb->contacts_quan = 0;
-    }
-    else
-    {
-        res = 1;
-    }
-
-    return res;
+    list_init(&(pb->items), contact_compare);
+    pb->contacts_quan = 0;
+    return 0;
 }
 
 void delete_phonebook(phonebook* pb)
 {
-    for (uint64_t i = 0; i < pb->contacts_quan; i++)
-    {
-        delete_contact(&(pb->contacts[i]));
-    }
-    free(pb->contacts);
-    pb->contacts = NULL;
-    pb->contacts_capacity = 0;
+    list_clear(&(pb->items), free_contact_data);
     pb->contacts_quan = 0;
 }
 
 int add_contact_to_phonebook(phonebook* pb, contact new_contact)
 {
-    int res = 0;
-
     new_contact.id = generate_id(pb, new_contact.names.last_name);
-
-    if (pb->contacts_quan == pb->contacts_capacity)
+    contact* c = malloc(sizeof(contact));
+    if (c == NULL)
     {
-        contact* new_contacts = realloc(pb->contacts, sizeof(contact) * (pb->contacts_capacity + PHONEBOOK_CONTACTS_CAPACITY_INCREASE_STEP));
-        if (new_contacts)
-        {
-            pb->contacts = new_contacts;
-            pb->contacts_capacity += PHONEBOOK_CONTACTS_CAPACITY_INCREASE_STEP;
-        }
-        else
-        {
-            res = 1;
-        }
+        return 1;
     }
-
-    if (!res)
+    *c = new_contact;
+    if (list_insert(&(pb->items), c) == NULL)
     {
-        pb->contacts[pb->contacts_quan] = new_contact;
-        pb->contacts_quan++;
+        free(c);
+        return 1;
     }
-
-    return res;
+    pb->contacts_quan++;
+    return 0;
 }
 
 int delete_contact_from_phonebook(phonebook* pb, uint64_t id)
 {
-    int res = 0;
-
-    uint64_t ind = 0;
-    int found = 0;
-
-    for (uint64_t i = 0; i < pb->contacts_quan; i++)
+    list_node* node = find_node_by_id(pb, id);
+    if (node == NULL)
     {
-        if (pb->contacts[i].id == id)
-        {
-            ind = i;
-            found = 1;
-        }
+        return 1;
     }
-
-    if (!found)
-    {
-        res = 1;
-    }
-    else
-    {
-        delete_contact(&(pb->contacts[ind]));
-        memmove(&(pb->contacts[ind]), &(pb->contacts[ind + 1]), sizeof(contact) * (pb->contacts_quan - ind - 1));
-        pb->contacts_quan--;
-
-        if (pb->contacts_capacity > pb->contacts_quan + PHONEBOOK_CONTACTS_CAPACITY_INCREASE_STEP)
-        {
-            contact* new_contacts = realloc(pb->contacts, sizeof(contact) * (pb->contacts_quan + PHONEBOOK_CONTACTS_CAPACITY_INCREASE_STEP));
-            if (new_contacts)
-            {
-                pb->contacts = new_contacts;
-                pb->contacts_capacity = pb->contacts_quan + PHONEBOOK_CONTACTS_CAPACITY_INCREASE_STEP;
-            }
-        }
-    }
-
-    return res;
+    free_contact_data(node->data);
+    list_remove(&(pb->items), node);
+    pb->contacts_quan--;
+    return 0;
 }
 
 int edit_contact_in_phonebook(phonebook* pb, uint64_t id, char* fields_to_change, ...)
 {
     int res = 0;
-
-    contact* c = find_by_id(pb, id);
-
-    if (c == NULL)
+    list_node* node = find_node_by_id(pb, id);
+    if (node == NULL)
     {
         res = 1;
     }
     else
     {
+        contact* c = (contact*)node->data;
         va_list args;
         va_start(args, fields_to_change);
-
         const char* token = strtok(fields_to_change, ";");
         while (token)
         {
@@ -235,13 +213,11 @@ int edit_contact_in_phonebook(phonebook* pb, uint64_t id, char* fields_to_change
             {
                 res = 1;
             }
-
             token = strtok(NULL, ";");
         }
-
         va_end(args);
+        list_reposition(&(pb->items), node);
     }
-
     return res;
 }
 
@@ -249,25 +225,21 @@ uint64_t hash_djb2(const char* str)
 {
     uint64_t hash = 5381;
     char c;
-
     while ((c = *str++))
     {
         hash = ((hash << 5) + hash) + c;
     }
-
     return hash;
 }
 
 contact* find_by_id(phonebook* pb, uint64_t id)
 {
-    for (uint64_t i = 0; i < pb->contacts_quan; i++)
+    list_node* node = find_node_by_id(pb, id);
+    if (node == NULL)
     {
-        if (pb->contacts[i].id == id)
-        {
-            return &(pb->contacts[i]);
-        }
+        return NULL;
     }
-    return NULL;
+    return (contact*)node->data;
 }
 
 contact** find_by_last_name(phonebook* pb, const char* last_name, uint64_t* count)
@@ -275,13 +247,11 @@ contact** find_by_last_name(phonebook* pb, const char* last_name, uint64_t* coun
     contact** result = malloc(sizeof(contact*) * FOUND_CONTACTS_CAPACITY_INCREASE_STEP);
     *count = 0;
     uint64_t capacity = FOUND_CONTACTS_CAPACITY_INCREASE_STEP;
-
     if (result)
     {
-        for (uint64_t i = 0; i < pb->contacts_quan; i++)
+        for (list_node* n = pb->items.head; n != NULL; n = n->next)
         {
-            contact* existing = &(pb->contacts[i]);
-
+            contact* existing = (contact*)n->data;
             if (!strcmp(existing->names.last_name, last_name))
             {
                 if (*count == capacity)
@@ -301,7 +271,6 @@ contact** find_by_last_name(phonebook* pb, const char* last_name, uint64_t* coun
                 (*count)++;
             }
         }
-
         if (*count != 0)
         {
             return result;
@@ -321,15 +290,11 @@ contact** find_by_last_name(phonebook* pb, const char* last_name, uint64_t* coun
 uint64_t generate_id(phonebook* pb, const char* last_name)
 {
     uint64_t new_id = hash_djb2(last_name);
-
     contact* existing = find_by_id(pb, new_id);
-    if (existing != NULL)
+    while (existing != NULL)
     {
-        while (existing != NULL)
-        {
-            new_id++;
-            existing = find_by_id(pb, new_id);
-        }
+        new_id++;
+        existing = find_by_id(pb, new_id);
     }
     return new_id;
 }

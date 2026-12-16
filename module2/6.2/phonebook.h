@@ -4,14 +4,13 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include "contact.h"
+#include "list.h"
 
-#define PHONEBOOK_CONTACTS_CAPACITY_INCREASE_STEP 10
 #define FOUND_CONTACTS_CAPACITY_INCREASE_STEP 10
 
 typedef struct {
-    contact* contacts;
+    list items;
     uint64_t contacts_quan;
-    uint64_t contacts_capacity;
 } phonebook;
 
 int init_phonebook(phonebook* pb);
