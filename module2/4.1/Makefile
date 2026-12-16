@@ -1,7 +1,7 @@
 CC = gcc
 CFLAGS = -Wall -Wextra
 TARGET = phonebook
-SRCS = main.c phonebook.c contact.c names.c address.c input.c
+SRCS = main.c phonebook.c contact.c names.c address.c input.c list.c
 OBJS = $(SRCS:.c=.o)
 HDRS = $(wildcard *.h)
 
