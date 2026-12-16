@@ -5,3 +5,5 @@
 *.txt
 *.bin
 /module2/4.1/phonebook
+*.a
+/module2/6.1/phonebook
