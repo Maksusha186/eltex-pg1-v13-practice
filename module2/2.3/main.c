@@ -2,21 +2,29 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <math.h>
 #include "calc.h"
+
 #ifdef _WIN32
 #include <windows.h>
 #endif
-void show_menu();
+
+void show_menu(void);
 int read_line(char* buf, size_t size);
 int read_choice(int* out);
+int read_one_number(double* a);
 int read_two_numbers(double* a, double* b);
+void run_binary(const BinaryOperation* op);
+void run_unary(const UnaryOperation* op);
+void print_result(double result);
+
 int main() {
 #ifdef _WIN32
     SetConsoleOutputCP(CP_UTF8);
     SetConsoleCP(CP_UTF8);
 #endif
     int choice = -1;
-    double num1, num2;
+    int total = (int)(binary_count + unary_count);
     while (choice != 0) {
         show_menu();
         if (!read_choice(&choice)) {
@@ -27,50 +35,47 @@ int main() {
             choice = -1;
             continue;
         }
-        switch (choice) {
-        case 1:
-            if (!read_two_numbers(&num1, &num2)) {
-                printf("Ошибка: введите два числа через пробел\n");
-                break;
-            }
-            printf("Результат: %.10g + %.10g = %.10g\n", num1, num2, add(num1, num2));
-            break;
-        case 2:
-            if (!read_two_numbers(&num1, &num2)) {
-                printf("Ошибка: введите два числа через пробел\n");
-                break;
-            }
-            printf("Результат: %.10g - %.10g = %.10g\n", num1, num2, subtract(num1, num2));
-            break;
-        case 3:
-            if (!read_two_numbers(&num1, &num2)) {
-                printf("Ошибка: введите два числа через пробел\n");
-                break;
-            }
-            printf("Результат: %.10g * %.10g = %.10g\n", num1, num2, multiply(num1, num2));
-            break;
-        case 4:
-            if (!read_two_numbers(&num1, &num2)) {
-                printf("Ошибка: введите два числа через пробел\n");
-                break;
-            }
-            if (num2 == 0) {
-                printf("Ошибка: деление на ноль\n");
-            }
-            else {
-                printf("Результат: %.10g / %.10g = %.10g\n", num1, num2, divide(num1, num2));
-            }
-            break;
-        case 0:
-            break;
-        default:
+        if (choice >= 1 && choice <= (int)binary_count) {
+            run_binary(&binary_operations[choice - 1]);
+        }
+        else if (choice > (int)binary_count && choice <= total) {
+            run_unary(&unary_operations[choice - (int)binary_count - 1]);
+        }
+        else if (choice != 0) {
             printf("Ошибка: неверный выбор\n");
-            break;
         }
         printf("\n");
     }
     return 0;
 }
+
+void run_binary(const BinaryOperation* op) {
+    double a, b;
+    if (!read_two_numbers(&a, &b)) {
+        printf("Ошибка: введите два числа через пробел\n");
+        return;
+    }
+    print_result(op->func(a, b));
+}
+
+void run_unary(const UnaryOperation* op) {
+    double a;
+    if (!read_one_number(&a)) {
+        printf("Ошибка: введите одно число\n");
+        return;
+    }
+    print_result(op->func(a));
+}
+
+void print_result(double result) {
+    if (isnan(result)) {
+        printf("Ошибка: недопустимая операция (деление на ноль или корень из отрицательного числа)\n");
+    }
+    else {
+        printf("Результат: %.10g\n", result);
+    }
+}
+
 int read_line(char* buf, size_t size) {
     if (!fgets(buf, (int)size, stdin)) {
         buf[0] = '\0';
@@ -85,6 +90,7 @@ int read_line(char* buf, size_t size) {
     buf[len] = '\0';
     return 1;
 }
+
 int read_choice(int* out) {
     char buf[32];
     char* end;
@@ -98,6 +104,24 @@ int read_choice(int* out) {
     *out = (int)v;
     return 1;
 }
+
+int read_one_number(double* a) {
+    char buf[128];
+    char* end;
+    printf("Введите число: ");
+    if (!read_line(buf, sizeof(buf))) {
+        return 0;
+    }
+    *a = strtod(buf, &end);
+    if (end == buf) {
+        return 0;
+    }
+    while (isspace((unsigned char)*end)) {
+        end++;
+    }
+    return *end == '\0';
+}
+
 int read_two_numbers(double* a, double* b) {
     char buf[128];
     char* end;
@@ -120,12 +144,16 @@ int read_two_numbers(double* a, double* b) {
     }
     return *end == '\0';
 }
-void show_menu() {
+
+void show_menu(void) {
+    size_t i;
     printf("Выберите операцию:\n");
-    printf("1. Сложение (+)\n");
-    printf("2. Вычитание (-)\n");
-    printf("3. Умножение (*)\n");
-    printf("4. Деление (/)\n");
+    for (i = 0; i < binary_count; i++) {
+        printf("%zu. %s\n", i + 1, binary_operations[i].name);
+    }
+    for (i = 0; i < unary_count; i++) {
+        printf("%zu. %s\n", binary_count + i + 1, unary_operations[i].name);
+    }
     printf("0. Выход\n");
     printf("Ваш выбор: ");
 }
