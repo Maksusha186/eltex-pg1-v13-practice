@@ -416,9 +416,9 @@ void menu4(phonebook* pb)
     }
     else
     {
-        for (uint64_t i = 0; i < pb->contacts_quan; i++)
+        for (list_node* n = pb->items.head; n != NULL; n = n->next)
         {
-            print_contact(&(pb->contacts[i]));
+            print_contact((contact*)n->data);
         }
     }
 }

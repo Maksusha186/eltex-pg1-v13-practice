@@ -1,20 +1,26 @@
 CC = gcc
 CFLAGS = -Wall -Wextra
+AR = ar
+ARFLAGS = rcs
 TARGET = phonebook
+LIB = liblist.a
 SRCS = main.c phonebook.c contact.c names.c address.c input.c
 OBJS = $(SRCS:.c=.o)
 HDRS = $(wildcard *.h)
 
 all: $(TARGET)
 
-$(TARGET): $(OBJS)
-	$(CC) $(OBJS) -o $(TARGET)
+$(LIB): list.o
+	$(AR) $(ARFLAGS) $@ list.o
+
+$(TARGET): $(OBJS) $(LIB)
+	$(CC) $(OBJS) -L. -llist -o $(TARGET)
 
 %.o: %.c $(HDRS)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 clean:
-	rm -f $(OBJS) $(TARGET)
+	rm -f $(OBJS) list.o $(LIB) $(TARGET)
 
 rebuild: clean all
 

@@ -1,100 +1,113 @@
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include "input.h"
+#include "list.h"
 
-int read_line(const char* prompt, char* buf, size_t size)
+static void link_node(list* l, list_node* node)
 {
-    char tmp[512];
-    size_t len;
-    int has_newline = 0;
-
-    printf("%s", prompt);
-    if (fgets(tmp, sizeof(tmp), stdin) == NULL) {
-        buf[0] = '\0';
-        return 0;
+    list_node* cur = l->head;
+    while (cur != NULL && l->cmp(cur->data, node->data) <= 0)
+    {
+        cur = cur->next;
     }
-    len = strlen(tmp);
-    while (len > 0 && (tmp[len - 1] == '\n' || tmp[len - 1] == '\r')) {
-        tmp[--len] = '\0';
-        has_newline = 1;
-    }
-    if (!has_newline) {
-        int c;
-        while ((c = getchar()) != '\n' && c != EOF) {
+    if (cur == NULL)
+    {
+        node->prev = l->tail;
+        node->next = NULL;
+        if (l->tail != NULL)
+        {
+            l->tail->next = node;
         }
-    }
-    if (len >= size) {
-        len = size - 1;
-        while (len > 0 && ((unsigned char)tmp[len] & 0xC0) == 0x80) {
-            len--;
+        else
+        {
+            l->head = node;
         }
-        tmp[len] = '\0';
+        l->tail = node;
     }
-    memcpy(buf, tmp, len + 1);
-    return 1;
+    else
+    {
+        node->next = cur;
+        node->prev = cur->prev;
+        if (cur->prev != NULL)
+        {
+            cur->prev->next = node;
+        }
+        else
+        {
+            l->head = node;
+        }
+        cur->prev = node;
+    }
+    l->count++;
 }
 
-int read_int(const char* prompt)
+static void unlink_node(list* l, list_node* node)
 {
-    char buf[32];
-    char* end;
-    long value;
-
-    if (!read_line(prompt, buf, sizeof(buf))) {
-        return 0;
+    if (node->prev != NULL)
+    {
+        node->prev->next = node->next;
     }
-    value = strtol(buf, &end, 10);
-    if (end == buf || *end != '\0' || value < 0 || value > 1000000) {
-        return -1;
+    else
+    {
+        l->head = node->next;
     }
-    return (int)value;
+    if (node->next != NULL)
+    {
+        node->next->prev = node->prev;
+    }
+    else
+    {
+        l->tail = node->prev;
+    }
+    node->prev = NULL;
+    node->next = NULL;
+    l->count--;
 }
 
-int input_required(const char* label, char* dst, size_t size, int editing)
+void list_init(list* l, list_cmp_fn cmp)
 {
-    char buf[INPUT_MAX];
-
-    for (;;) {
-        if (editing) {
-            printf("%s [%s]: ", label, dst);
-        }
-        else {
-            printf("%s: ", label);
-        }
-        if (!read_line("", buf, size)) {
-            return 0;
-        }
-        if (buf[0] != '\0') {
-            strcpy(dst, buf);
-            return 1;
-        }
-        if (editing && dst[0] != '\0') {
-            return 1;
-        }
-        printf("Поле обязательно\n");
-    }
+    l->head = NULL;
+    l->tail = NULL;
+    l->count = 0;
+    l->cmp = cmp;
 }
 
-void input_optional(const char* label, char* dst, size_t size, int editing)
+list_node* list_insert(list* l, void* data)
 {
-    char buf[INPUT_MAX];
+    list_node* node = malloc(sizeof(list_node));
+    if (node == NULL)
+    {
+        return NULL;
+    }
+    node->data = data;
+    link_node(l, node);
+    return node;
+}
 
-    if (editing) {
-        printf("%s [%s] (- очистить): ", label, dst);
+void list_reposition(list* l, list_node* node)
+{
+    unlink_node(l, node);
+    link_node(l, node);
+}
+
+void list_remove(list* l, list_node* node)
+{
+    unlink_node(l, node);
+    free(node);
+}
+
+void list_clear(list* l, list_free_fn free_fn)
+{
+    list_node* cur = l->head;
+    while (cur != NULL)
+    {
+        list_node* next = cur->next;
+        if (free_fn != NULL)
+        {
+            free_fn(cur->data);
+        }
+        free(cur);
+        cur = next;
     }
-    else {
-        printf("%s: ", label);
-    }
-    if (!read_line("", buf, size)) {
-        return;
-    }
-    if (buf[0] == '\0') {
-        return;
-    }
-    if (strcmp(buf, "-") == 0) {
-        dst[0] = '\0';
-        return;
-    }
-    strcpy(dst, buf);
+    l->head = NULL;
+    l->tail = NULL;
+    l->count = 0;
 }
